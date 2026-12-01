@@ -1,0 +1,185 @@
+{% extends 'base.html' %}
+
+{% block title %}Students | EduPulse SMS{% endblock %}
+{% block page_title %}Student Management{% endblock %}
+{% block page_subtitle %}
+<small class="text-muted">{{ total_filtered }} student{{ total_filtered|pluralize }} matching current filters</small>
+{% endblock %}
+
+{% block content %}
+<!-- Search & Filter Bar -->
+<div class="sms-card p-3 p-md-4 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-md-4 col-lg-3">
+            <label class="form-label small fw-medium mb-1">Search</label>
+            <input type="search" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="ID, roll no, name, or email">
+        </div>
+        <div class="col-6 col-md-3 col-lg-2">
+            <label class="form-label small fw-medium mb-1">Department</label>
+            <select name="department" class="form-select form-select-sm">
+                <option value="">All Departments</option>
+                {% for val, label in departments %}
+                    <option value="{{ val }}" {% if filters.department == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2 col-lg-2">
+            <label class="form-label small fw-medium mb-1">Semester</label>
+            <select name="semester" class="form-select form-select-sm">
+                <option value="">All Semesters</option>
+                {% for val, label in semesters %}
+                    <option value="{{ val }}" {% if filters.semester == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2 col-lg-1">
+            <label class="form-label small fw-medium mb-1">Gender</label>
+            <select name="gender" class="form-select form-select-sm">
+                <option value="">All</option>
+                {% for val, label in genders %}
+                    <option value="{{ val }}" {% if filters.gender == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2 col-lg-2">
+            <label class="form-label small fw-medium mb-1">Status</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All Statuses</option>
+                {% for val, label in statuses %}
+                    <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-lg-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1">
+                <i class="bi bi-funnel me-1"></i> Filter
+            </button>
+            <a href="{% url 'student_list' %}" class="btn btn-outline-secondary btn-sm" title="Reset filters">
+                <i class="bi bi-arrow-counterclockwise"></i>
+            </a>
+        </div>
+    </form>
+</div>
+
+<!-- Students Table -->
+<div class="sms-card">
+    <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="fw-semibold">Registered Students</div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'export_students_csv' %}?{{ request.GET.urlencode }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-file-earmark-arrow-down me-1"></i> Export Filtered CSV
+            </a>
+            <a href="{% url 'student_create' %}" class="btn btn-sm btn-primary">
+                <i class="bi bi-person-plus-fill me-1"></i> Register Student
+            </a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>ID / Roll No.</th>
+                    <th>Department</th>
+                    <th>Gender</th>
+                    <th>Attendance %</th>
+                    <th>Marks %</th>
+                    <th>Status</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in student_rows %}
+                    {% with s=row.student %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="sms-avatar">{{ s.initials }}</div>
+                                <div>
+                                    <a href="{% url 'student_detail' s.pk %}" class="fw-semibold text-decoration-none text-dark">{{ s.full_name }}</a>
+                                    <div class="small text-muted">{{ s.email }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="tabular-nums">
+                            <div class="fw-semibold">{{ s.student_id }}</div>
+                            <small class="text-muted">Roll: {{ s.roll_number }}</small>
+                        </td>
+                        <td>
+                            <div>{{ s.department }}</div>
+                            <small class="text-muted">Semester {{ s.semester }}</small>
+                        </td>
+                        <td>{{ s.gender }}</td>
+                        <td class="tabular-nums">
+                            {% if row.att.total > 0 %}
+                                <span class="fw-semibold {% if row.att.percentage < 75 %}text-danger{% else %}text-success{% endif %}">
+                                    {{ row.att.percentage|floatformat:1 }}%
+                                </span>
+                                <div class="small text-muted">{{ row.att.present }}/{{ row.att.total }} days</div>
+                            {% else %}
+                                <span class="text-muted small">No records</span>
+                            {% endif %}
+                        </td>
+                        <td class="tabular-nums">
+                            {% if row.marks.count > 0 %}
+                                <span class="fw-semibold">{{ row.marks.average_percentage|floatformat:1 }}%</span>
+                                <span class="badge badge-soft-primary ms-1">{{ row.marks.grade }}</span>
+                            {% else %}
+                                <span class="text-muted small">No marks</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            {% if s.status == 'Active' %}
+                                <span class="badge badge-soft-success">{{ s.status }}</span>
+                            {% elif s.status == 'Graduated' %}
+                                <span class="badge badge-soft-primary">{{ s.status }}</span>
+                            {% else %}
+                                <span class="badge badge-soft-secondary">{{ s.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end text-nowrap">
+                            <a href="{% url 'student_detail' s.pk %}" class="btn btn-sm btn-light border" title="View Profile">
+                                <i class="bi bi-eye"></i>
+                            </a>
+                            <a href="{% url 'student_update' s.pk %}" class="btn btn-sm btn-light border" title="Edit Student">
+                                <i class="bi bi-pencil"></i>
+                            </a>
+                            <a href="{% url 'student_delete' s.pk %}" class="btn btn-sm btn-outline-danger" title="Delete Student">
+                                <i class="bi bi-trash"></i>
+                            </a>
+                        </td>
+                    </tr>
+                    {% endwith %}
+                {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            No students match your search criteria.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <div class="p-3 border-top d-flex justify-content-between align-items-center">
+            <small class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ filters.q }}&department={{ filters.department }}&semester={{ filters.semester }}&gender={{ filters.gender }}&status={{ filters.status }}">Previous</a>
+                        </li>
+                    {% endif %}
+                    {% if page_obj.has_next %}
+                        <li class="page-item">
+                            <a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ filters.q }}&department={{ filters.department }}&semester={{ filters.semester }}&gender={{ filters.gender }}&status={{ filters.status }}">Next</a>
+                        </li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    {% endif %}
+</div>
+{% endblock %}

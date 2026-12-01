@@ -1,0 +1,159 @@
+{% extends 'base.html' %}
+
+{% block title %}Reports & CSV Exports | EduPulse SMS{% endblock %}
+{% block page_title %}Reports & CSV Exports{% endblock %}
+{% block page_subtitle %}
+<small class="text-muted">Filter student cohorts and download structured CSV reports for administration</small>
+{% endblock %}
+
+{% block content %}
+<div class="row g-3 mb-4">
+    <div class="col-12 col-md-4">
+        <div class="sms-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <div class="sms-stat-icon bg-primary bg-opacity-10 text-primary"><i class="bi bi-people-fill"></i></div>
+                    <h2 class="h6 fw-bold mb-0">Student Summary Report</h2>
+                </div>
+                <p class="small text-muted">
+                    Includes student ID, roll number, demographics, attendance %, total exams, overall marks %, and grade for {{ total_matching }} matching student(s).
+                </p>
+            </div>
+            <a href="{% url 'export_students_csv' %}?{{ request.GET.urlencode }}" class="btn btn-primary btn-sm">
+                <i class="bi bi-download me-1"></i> Download Students CSV
+            </a>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="sms-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <div class="sms-stat-icon bg-success bg-opacity-10 text-success"><i class="bi bi-calendar2-check-fill"></i></div>
+                    <h2 class="h6 fw-bold mb-0">Attendance Logs Report</h2>
+                </div>
+                <p class="small text-muted">
+                    Daily attendance status (Present / Absent / Late) and remarks across {{ total_attendance_records }} recorded attendance entry(s).
+                </p>
+            </div>
+            <a href="{% url 'export_attendance_csv' %}?department={{ filters.department }}&q={{ filters.q }}" class="btn btn-outline-success btn-sm">
+                <i class="bi bi-download me-1"></i> Download Attendance CSV
+            </a>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-4">
+        <div class="sms-card p-3 p-md-4 h-100 d-flex flex-column justify-content-between">
+            <div>
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <div class="sms-stat-icon bg-warning bg-opacity-10 text-warning"><i class="bi bi-award-fill"></i></div>
+                    <h2 class="h6 fw-bold mb-0">Examination Marks Report</h2>
+                </div>
+                <p class="small text-muted">
+                    Subject-wise marks, max marks, automatically computed percentage, and grade across {{ total_mark_records }} mark record(s).
+                </p>
+            </div>
+            <a href="{% url 'export_marks_csv' %}?department={{ filters.department }}&q={{ filters.q }}" class="btn btn-outline-warning text-dark btn-sm">
+                <i class="bi bi-download me-1"></i> Download Marks CSV
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Filter Preview -->
+<div class="sms-card p-3 p-md-4 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-md-3">
+            <label class="form-label small fw-medium mb-1">Search</label>
+            <input type="search" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="Student ID, roll no, or name">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-medium mb-1">Department</label>
+            <select name="department" class="form-select form-select-sm">
+                <option value="">All Departments</option>
+                {% for val, label in departments %}
+                    <option value="{{ val }}" {% if filters.department == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-medium mb-1">Semester</label>
+            <select name="semester" class="form-select form-select-sm">
+                <option value="">All</option>
+                {% for val, label in semesters %}
+                    <option value="{{ val }}" {% if filters.semester == val|stringformat:"s" %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-medium mb-1">Gender</label>
+            <select name="gender" class="form-select form-select-sm">
+                <option value="">All</option>
+                {% for val, label in genders %}
+                    <option value="{{ val }}" {% if filters.gender == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-medium mb-1">Status</label>
+            <select name="status" class="form-select form-select-sm">
+                <option value="">All</option>
+                {% for val, label in statuses %}
+                    <option value="{{ val }}" {% if filters.status == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-md-1 d-flex gap-1">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-funnel"></i></button>
+            <a href="{% url 'reports_dashboard' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-x-lg"></i></a>
+        </div>
+    </form>
+</div>
+
+<!-- Preview Table -->
+<div class="sms-card">
+    <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+        <div class="fw-semibold">Student Report Preview (Top 25 of {{ total_matching }})</div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Student ID</th>
+                    <th>Roll No.</th>
+                    <th>Name</th>
+                    <th>Department</th>
+                    <th>Attendance %</th>
+                    <th>Overall Marks %</th>
+                    <th>Grade</th>
+                    <th class="text-end">Individual CSV</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for row in preview_rows %}
+                    {% with s=row.student %}
+                    <tr>
+                        <td class="tabular-nums fw-medium">{{ s.student_id }}</td>
+                        <td class="tabular-nums">{{ s.roll_number }}</td>
+                        <td><a href="{% url 'student_detail' s.pk %}" class="text-decoration-none fw-semibold text-dark">{{ s.full_name }}</a></td>
+                        <td>{{ s.department }} (Sem {{ s.semester }})</td>
+                        <td class="tabular-nums">{{ row.att.percentage|floatformat:1 }}% ({{ row.att.present }}/{{ row.att.total }})</td>
+                        <td class="tabular-nums">{{ row.marks.average_percentage|floatformat:1 }}%</td>
+                        <td><span class="badge badge-soft-primary">{{ row.marks.grade }}</span></td>
+                        <td class="text-end">
+                            <a href="{% url 'export_student_profile_csv' s.pk %}" class="btn btn-sm btn-light border">
+                                <i class="bi bi-download me-1"></i> CSV
+                            </a>
+                        </td>
+                    </tr>
+                    {% endwith %}
+                {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">No student records match your filters.</td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

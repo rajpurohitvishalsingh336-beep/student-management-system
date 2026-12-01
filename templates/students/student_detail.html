@@ -1,0 +1,324 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ student.full_name }} | Student Profile{% endblock %}
+{% block page_title %}Student Profile{% endblock %}
+{% block page_subtitle %}
+<small class="text-muted">{{ student.student_id }} &bull; Roll No. {{ student.roll_number }}</small>
+{% endblock %}
+
+{% block content %}
+<!-- Profile Header -->
+<div class="sms-card p-3 p-md-4 mb-4">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
+        <div class="d-flex align-items-center gap-3">
+            <div class="sms-avatar sms-avatar-lg">{{ student.initials }}</div>
+            <div>
+                <div class="d-flex align-items-center gap-2 flex-wrap">
+                    <h2 class="h4 fw-bold mb-0">{{ student.full_name }}</h2>
+                    {% if student.status == 'Active' %}
+                        <span class="badge badge-soft-success">{{ student.status }}</span>
+                    {% elif student.status == 'Graduated' %}
+                        <span class="badge badge-soft-primary">{{ student.status }}</span>
+                    {% else %}
+                        <span class="badge badge-soft-secondary">{{ student.status }}</span>
+                    {% endif %}
+                </div>
+                <div class="text-muted small mt-1">
+                    {{ student.department }} &bull; Semester {{ student.semester }} &bull; {{ student.gender }}
+                </div>
+                <div class="text-muted small">
+                    <i class="bi bi-envelope me-1"></i>{{ student.email }}
+                    {% if student.phone %}&bull; <i class="bi bi-telephone ms-2 me-1"></i>{{ student.phone }}{% endif %}
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap gap-2">
+            <a href="{% url 'export_student_profile_csv' student.pk %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-download me-1"></i> Export Profile CSV
+            </a>
+            <button type="button" class="btn btn-sm btn-outline-success" data-bs-toggle="modal" data-bs-target="#quickAttendanceModal">
+                <i class="bi bi-calendar-plus me-1"></i> Record Attendance
+            </button>
+            <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#quickMarkModal">
+                <i class="bi bi-plus-circle me-1"></i> Add Exam Marks
+            </button>
+            <a href="{% url 'student_update' student.pk %}" class="btn btn-sm btn-primary">
+                <i class="bi bi-pencil me-1"></i> Edit Profile
+            </a>
+            <a href="{% url 'student_delete' student.pk %}" class="btn btn-sm btn-outline-danger">
+                <i class="bi bi-trash me-1"></i> Delete
+            </a>
+        </div>
+    </div>
+</div>
+
+<!-- Profile KPIs & Charts -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-4">
+        <div class="sms-card p-3 p-md-4 h-100">
+            <h3 class="h6 fw-bold mb-3">Personal & Academic Info</h3>
+            <dl class="row small mb-0">
+                <dt class="col-5 text-muted">Student ID</dt>
+                <dd class="col-7 fw-medium tabular-nums">{{ student.student_id }}</dd>
+
+                <dt class="col-5 text-muted">Roll Number</dt>
+                <dd class="col-7 fw-medium tabular-nums">{{ student.roll_number }}</dd>
+
+                <dt class="col-5 text-muted">Admission Date</dt>
+                <dd class="col-7">{{ student.admission_date|date:"M d, Y" }}</dd>
+
+                <dt class="col-5 text-muted">Date of Birth</dt>
+                <dd class="col-7">{{ student.date_of_birth|date:"M d, Y"|default:"Not provided" }}</dd>
+
+                <dt class="col-5 text-muted">Guardian</dt>
+                <dd class="col-7">{{ student.guardian_name|default:"Not provided" }}</dd>
+
+                <dt class="col-5 text-muted">Guardian Phone</dt>
+                <dd class="col-7">{{ student.guardian_phone|default:"Not provided" }}</dd>
+
+                <dt class="col-5 text-muted">Address</dt>
+                <dd class="col-7 mb-0">{{ student.address|default:"Not provided" }}</dd>
+            </dl>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="sms-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="h6 fw-bold mb-0">Attendance Summary</h3>
+                <span class="badge badge-soft-success fs-6 tabular-nums">{{ att_summary.percentage|floatformat:1 }}%</span>
+            </div>
+            <p class="small text-muted mb-3">
+                {{ att_summary.present }} Present, {{ att_summary.late }} Late, {{ att_summary.absent }} Absent ({{ att_summary.total }} total)
+            </p>
+            <div class="sms-chart-box-sm">
+                <canvas id="profileAttendanceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-md-6 col-lg-4">
+        <div class="sms-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <h3 class="h6 fw-bold mb-0">Exam Performance</h3>
+                <span class="badge badge-soft-primary fs-6 tabular-nums">{{ marks_summary.average_percentage|floatformat:1 }}% ({{ marks_summary.grade }})</span>
+            </div>
+            <p class="small text-muted mb-3">
+                {{ marks_summary.total_obtained }} / {{ marks_summary.total_max }} total marks across {{ marks_summary.count }} exam{{ marks_summary.count|pluralize }}
+            </p>
+            <div class="sms-chart-box-sm">
+                <canvas id="profileMarksChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Marks & Attendance History -->
+<div class="row g-3">
+    <div class="col-12 col-xl-7">
+        <div class="sms-card">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <h3 class="h6 fw-bold mb-0">Examination Marks</h3>
+                <button type="button" class="btn btn-sm btn-primary" data-bs-toggle="modal" data-bs-target="#quickMarkModal">
+                    <i class="bi bi-plus-lg me-1"></i> Add Mark
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Exam</th>
+                            <th>Subject</th>
+                            <th>Score</th>
+                            <th>Percentage</th>
+                            <th>Grade</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for m in exam_marks %}
+                            <tr>
+                                <td>
+                                    <div class="fw-medium">{{ m.exam_name }}</div>
+                                    <small class="text-muted">{{ m.exam_date|date:"M d, Y" }}</small>
+                                </td>
+                                <td>{{ m.subject }}</td>
+                                <td class="tabular-nums">{{ m.marks_obtained }} / {{ m.max_marks }}</td>
+                                <td class="tabular-nums fw-semibold">{{ m.percentage }}%</td>
+                                <td><span class="badge badge-soft-primary">{{ m.grade }}</span></td>
+                                <td class="text-end text-nowrap">
+                                    <a href="{% url 'mark_update' m.pk %}" class="btn btn-sm btn-light border"><i class="bi bi-pencil"></i></a>
+                                    <form method="post" action="{% url 'mark_delete' m.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.path }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this mark record?')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="6" class="text-center py-4 text-muted">No examination marks recorded yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-xl-5">
+        <div class="sms-card">
+            <div class="p-3 border-bottom d-flex justify-content-between align-items-center">
+                <h3 class="h6 fw-bold mb-0">Recent Attendance</h3>
+                <button type="button" class="btn btn-sm btn-outline-primary" data-bs-toggle="modal" data-bs-target="#quickAttendanceModal">
+                    <i class="bi bi-plus-lg me-1"></i> Record
+                </button>
+            </div>
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Status</th>
+                            <th>Remarks</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for a in attendance_records %}
+                            <tr>
+                                <td>{{ a.date|date:"M d, Y" }}</td>
+                                <td>
+                                    {% if a.status == 'Present' %}
+                                        <span class="badge badge-soft-success">Present</span>
+                                    {% elif a.status == 'Late' %}
+                                        <span class="badge badge-soft-warning">Late</span>
+                                    {% else %}
+                                        <span class="badge badge-soft-danger">Absent</span>
+                                    {% endif %}
+                                </td>
+                                <td class="small text-muted">{{ a.remarks|default:"-" }}</td>
+                                <td class="text-end">
+                                    <form method="post" action="{% url 'attendance_delete' a.pk %}" class="d-inline">
+                                        {% csrf_token %}
+                                        <input type="hidden" name="next" value="{{ request.path }}">
+                                        <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this attendance entry?')">
+                                            <i class="bi bi-trash"></i>
+                                        </button>
+                                    </form>
+                                </td>
+                            </tr>
+                        {% empty %}
+                            <tr>
+                                <td colspan="4" class="text-center py-4 text-muted">No attendance records yet.</td>
+                            </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Attendance Modal -->
+<div class="modal fade" id="quickAttendanceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'attendance_list' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="single_mark">
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Record Attendance for {{ student.full_name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Student</label>
+                        {{ quick_attendance_form.student }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Date</label>
+                        {{ quick_attendance_form.date }}
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Status</label>
+                        {{ quick_attendance_form.status }}
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-medium">Remarks</label>
+                        {{ quick_attendance_form.remarks }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Attendance</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Add Marks Modal -->
+<div class="modal fade" id="quickMarkModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form method="post" action="{% url 'mark_create' %}">
+                {% csrf_token %}
+                <input type="hidden" name="next" value="{{ request.path }}">
+                <div class="modal-header">
+                    <h5 class="modal-title">Add Exam Marks for {{ student.full_name }}</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label small fw-medium">Student</label>
+                        {{ quick_mark_form.student }}
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-medium">Exam Name</label>
+                            {{ quick_mark_form.exam_name }}
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-medium">Subject</label>
+                            {{ quick_mark_form.subject }}
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label class="form-label small fw-medium">Marks Obtained</label>
+                            {{ quick_mark_form.marks_obtained }}
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-medium">Max Marks</label>
+                            {{ quick_mark_form.max_marks }}
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-medium">Exam Date</label>
+                            {{ quick_mark_form.exam_date }}
+                        </div>
+                    </div>
+                    <div class="p-2 rounded bg-light d-flex justify-content-between align-items-center mb-3">
+                        <span class="small text-muted">Auto Percentage Preview:</span>
+                        <span class="fw-bold"><span id="livePercentagePreview">--%</span> (<span id="liveGradePreview">--</span>)</span>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-medium">Remarks</label>
+                        {{ quick_mark_form.remarks }}
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light border" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary">Save Marks</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{ profile_chart_data|json_script:"profile-chart-data" }}
+{% endblock %}

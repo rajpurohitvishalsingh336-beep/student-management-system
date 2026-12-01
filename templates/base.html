@@ -1,0 +1,130 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}College Student Management System{% endblock %}</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet">
+    <link href="{% static 'css/style.css' %}" rel="stylesheet">
+</head>
+<body>
+<div class="sms-wrapper">
+    <div id="sidebarBackdrop" class="sms-sidebar-backdrop"></div>
+
+    <!-- Sidebar -->
+    <aside class="sms-sidebar">
+        <div class="sms-brand">
+            <div class="sms-brand-icon">
+                <i class="bi bi-mortarboard-fill"></i>
+            </div>
+            <div>
+                <div class="fw-bold text-white lh-sm">EduPulse SMS</div>
+                <small class="text-secondary" style="font-size: 0.72rem;">College Administration</small>
+            </div>
+        </div>
+
+        <div class="flex-grow-1 overflow-y-auto py-2">
+            <div class="sms-nav-section">Overview</div>
+            <a href="{% url 'dashboard' %}" class="sms-nav-link {% if request.resolver_match.url_name == 'dashboard' %}active{% endif %}">
+                <i class="bi bi-grid-1x2-fill"></i>
+                <span>Dashboard</span>
+            </a>
+
+            <div class="sms-nav-section">Academics</div>
+            <a href="{% url 'student_list' %}" class="sms-nav-link {% if 'student' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-people-fill"></i>
+                <span>Students</span>
+            </a>
+            <a href="{% url 'attendance_list' %}" class="sms-nav-link {% if 'attendance' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-calendar2-check-fill"></i>
+                <span>Attendance</span>
+            </a>
+            <a href="{% url 'marks_list' %}" class="sms-nav-link {% if 'mark' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-award-fill"></i>
+                <span>Examination Marks</span>
+            </a>
+
+            <div class="sms-nav-section">Exports & Admin</div>
+            <a href="{% url 'reports_dashboard' %}" class="sms-nav-link {% if 'reports' in request.resolver_match.url_name %}active{% endif %}">
+                <i class="bi bi-file-earmark-spreadsheet-fill"></i>
+                <span>Reports & CSV</span>
+            </a>
+            <a href="/admin/" class="sms-nav-link" target="_blank" rel="noopener">
+                <i class="bi bi-shield-lock-fill"></i>
+                <span>Django Admin</span>
+            </a>
+        </div>
+
+        <div class="p-3 border-top border-secondary border-opacity-25">
+            <div class="d-flex align-items-center justify-content-between gap-2">
+                <div class="d-flex align-items-center gap-2 min-width-0">
+                    <div class="rounded-circle bg-primary bg-opacity-25 text-white d-grid place-items-center fw-semibold" style="width:36px;height:36px;display:grid;place-items:center;">
+                        {{ request.user.username|slice:":2"|upper }}
+                    </div>
+                    <div class="text-truncate">
+                        <div class="small fw-semibold text-white text-truncate">{{ request.user.get_full_name|default:request.user.username }}</div>
+                        <div class="text-secondary" style="font-size: 0.72rem;">Administrator</div>
+                    </div>
+                </div>
+                <form method="post" action="{% url 'logout' %}">
+                    {% csrf_token %}
+                    <button type="submit" class="btn btn-sm btn-outline-light border-opacity-25" title="Sign out">
+                        <i class="bi bi-box-arrow-right"></i>
+                    </button>
+                </form>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="sms-main">
+        <header class="sms-topbar">
+            <div class="d-flex align-items-center gap-3">
+                <button id="sidebarToggle" type="button" class="btn btn-light border btn-sm px-2 py-1" aria-label="Toggle sidebar">
+                    <i class="bi bi-list fs-5"></i>
+                </button>
+                <div>
+                    <h1 class="h5 mb-0 fw-semibold">{% block page_title %}Dashboard{% endblock %}</h1>
+                    {% block page_subtitle %}{% endblock %}
+                </div>
+            </div>
+
+            <div class="d-flex align-items-center gap-2">
+                <form action="{% url 'student_list' %}" method="get" class="d-none d-md-flex input-group input-group-sm" style="width: 240px;">
+                    <span class="input-group-text bg-light border-end-0"><i class="bi bi-search text-muted"></i></span>
+                    <input type="search" name="q" class="form-control bg-light border-start-0" placeholder="Quick student search..." value="{{ request.GET.q|default:'' }}">
+                </form>
+                <a href="{% url 'student_create' %}" class="btn btn-primary btn-sm d-flex align-items-center gap-1">
+                    <i class="bi bi-plus-lg"></i>
+                    <span class="d-none d-sm-inline">Add Student</span>
+                </a>
+            </div>
+        </header>
+
+        <main class="sms-content">
+            {% if messages %}
+                {% for message in messages %}
+                    <div class="alert alert-{{ message.tags|default:'info' }} alert-dismissible fade show auto-dismiss shadow-sm border-0" role="alert">
+                        {{ message }}
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                    </div>
+                {% endfor %}
+            {% endif %}
+
+            {% block content %}{% endblock %}
+        </main>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+<script src="{% static 'js/main.js' %}"></script>
+<script src="{% static 'js/charts.js' %}"></script>
+{% block extra_js %}{% endblock %}
+</body>
+</html>

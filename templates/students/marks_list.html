@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+
+{% block title %}Examination Marks | EduPulse SMS{% endblock %}
+{% block page_title %}Examination Marks & Grades{% endblock %}
+{% block page_subtitle %}
+<small class="text-muted">Manage examination scores with automatic percentage and grade calculation</small>
+{% endblock %}
+
+{% block content %}
+<!-- KPI Row -->
+<div class="row g-3 mb-4">
+    <div class="col-6 col-md-3">
+        <div class="sms-card sms-stat-card">
+            <div class="text-muted small fw-medium">Recorded Mark Entries</div>
+            <div class="sms-stat-value mt-1">{{ total_entries }}</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sms-card sms-stat-card">
+            <div class="text-muted small fw-medium">Average Percentage</div>
+            <div class="sms-stat-value text-primary mt-1">{{ avg_pct|floatformat:1 }}%</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sms-card sms-stat-card">
+            <div class="text-muted small fw-medium">Highest Score</div>
+            <div class="sms-stat-value text-success mt-1">{{ max_pct|floatformat:1 }}%</div>
+        </div>
+    </div>
+    <div class="col-6 col-md-3">
+        <div class="sms-card sms-stat-card">
+            <div class="text-muted small fw-medium">Pass Rate (&ge; 40%)</div>
+            <div class="sms-stat-value mt-1">{{ pass_rate|floatformat:1 }}%</div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-6">
+        <div class="sms-card p-3 p-md-4 h-100">
+            <h2 class="h6 fw-bold mb-1">Grade Distribution</h2>
+            <small class="text-muted d-block mb-3">Automatically calculated grades across filtered results</small>
+            <div class="sms-chart-box-sm">
+                <canvas id="marksGradeChart"></canvas>
+            </div>
+        </div>
+    </div>
+    <div class="col-12 col-lg-6">
+        <div class="sms-card p-3 p-md-4 h-100">
+            <h2 class="h6 fw-bold mb-1">Top Subjects by Average %</h2>
+            <small class="text-muted d-block mb-3">Subject-level performance comparison</small>
+            <div class="sms-chart-box-sm">
+                <canvas id="marksSubjectChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Filters -->
+<div class="sms-card p-3 p-md-4 mb-4">
+    <form method="get" class="row g-2 align-items-end">
+        <div class="col-12 col-md-4">
+            <label class="form-label small fw-medium mb-1">Search Student or Subject</label>
+            <input type="search" name="q" value="{{ filters.q }}" class="form-control form-control-sm" placeholder="Student name, ID, roll no, or subject">
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-medium mb-1">Department</label>
+            <select name="department" class="form-select form-select-sm">
+                <option value="">All Departments</option>
+                {% for val, label in departments %}
+                    <option value="{{ val }}" {% if filters.department == val %}selected{% endif %}>{{ label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-medium mb-1">Exam Name</label>
+            <select name="exam_name" class="form-select form-select-sm">
+                <option value="">All Exams</option>
+                {% for name in exam_names %}
+                    <option value="{{ name }}" {% if filters.exam_name == name %}selected{% endif %}>{{ name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2">
+            <label class="form-label small fw-medium mb-1">Grade</label>
+            <select name="grade" class="form-select form-select-sm">
+                <option value="">All Grades</option>
+                {% for g in grades %}
+                    <option value="{{ g }}" {% if filters.grade == g %}selected{% endif %}>{{ g }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-6 col-md-2 d-flex gap-2">
+            <button type="submit" class="btn btn-primary btn-sm flex-grow-1"><i class="bi bi-funnel me-1"></i> Filter</button>
+            <a href="{% url 'marks_list' %}" class="btn btn-outline-secondary btn-sm"><i class="bi bi-arrow-counterclockwise"></i></a>
+        </div>
+    </form>
+</div>
+
+<!-- Marks Table -->
+<div class="sms-card">
+    <div class="p-3 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div class="fw-semibold">Examination Results</div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'export_marks_csv' %}?{{ request.GET.urlencode }}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-file-earmark-arrow-down me-1"></i> Export Marks CSV
+            </a>
+            <a href="{% url 'mark_create' %}" class="btn btn-sm btn-primary">
+                <i class="bi bi-plus-lg me-1"></i> Add Exam Marks
+            </a>
+        </div>
+    </div>
+
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Exam</th>
+                    <th>Subject</th>
+                    <th>Marks</th>
+                    <th>Percentage</th>
+                    <th>Grade</th>
+                    <th>Date</th>
+                    <th class="text-end">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for m in page_obj %}
+                    <tr>
+                        <td>
+                            <a href="{% url 'student_detail' m.student.pk %}" class="fw-semibold text-decoration-none text-dark">{{ m.student.full_name }}</a>
+                            <div class="small text-muted">{{ m.student.roll_number }} &bull; {{ m.student.department }}</div>
+                        </td>
+                        <td>{{ m.exam_name }}</td>
+                        <td class="fw-medium">{{ m.subject }}</td>
+                        <td class="tabular-nums">{{ m.marks_obtained }} / {{ m.max_marks }}</td>
+                        <td class="tabular-nums fw-semibold">{{ m.percentage }}%</td>
+                        <td>
+                            {% if m.grade == 'F' %}
+                                <span class="badge badge-soft-danger">{{ m.grade }}</span>
+                            {% elif m.grade == 'A+' or m.grade == 'A' %}
+                                <span class="badge badge-soft-success">{{ m.grade }}</span>
+                            {% else %}
+                                <span class="badge badge-soft-primary">{{ m.grade }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="tabular-nums small text-muted">{{ m.exam_date|date:"M d, Y" }}</td>
+                        <td class="text-end text-nowrap">
+                            <a href="{% url 'mark_update' m.pk %}" class="btn btn-sm btn-light border" title="Edit"><i class="bi bi-pencil"></i></a>
+                            <form method="post" action="{% url 'mark_delete' m.pk %}" class="d-inline">
+                                {% csrf_token %}
+                                <button type="submit" class="btn btn-sm btn-outline-danger" onclick="return confirm('Delete this mark record?')">
+                                    <i class="bi bi-trash"></i>
+                                </button>
+                            </form>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-5 text-muted">
+                            No examination marks found. <a href="{% url 'mark_create' %}">Add an exam mark</a>.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    {% if page_obj.has_other_pages %}
+        <div class="p-3 border-top d-flex justify-content-between align-items-center">
+            <small class="text-muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</small>
+            <nav>
+                <ul class="pagination pagination-sm mb-0">
+                    {% if page_obj.has_previous %}
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.previous_page_number }}&q={{ filters.q }}&department={{ filters.department }}&exam_name={{ filters.exam_name }}&grade={{ filters.grade }}">Previous</a></li>
+                    {% endif %}
+                    {% if page_obj.has_next %}
+                        <li class="page-item"><a class="page-link" href="?page={{ page_obj.next_page_number }}&q={{ filters.q }}&department={{ filters.department }}&exam_name={{ filters.exam_name }}&grade={{ filters.grade }}">Next</a></li>
+                    {% endif %}
+                </ul>
+            </nav>
+        </div>
+    {% endif %}
+</div>
+
+{{ marks_chart_data|json_script:"marks-chart-data" }}
+{% endblock %}

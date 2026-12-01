@@ -1,0 +1,111 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if is_edit %}Edit {{ student.full_name }}{% else %}Register Student{% endif %} | EduPulse SMS{% endblock %}
+{% block page_title %}{% if is_edit %}Update Student Details{% else %}Register New Student{% endif %}{% endblock %}
+{% block page_subtitle %}
+<small class="text-muted">Manage student academic identifiers, contact details, and enrollment status</small>
+{% endblock %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-12 col-xl-10">
+        <div class="sms-card p-3 p-md-4">
+            <form method="post" novalidate>
+                {% csrf_token %}
+
+                {% if form.non_field_errors %}
+                    <div class="alert alert-danger">{{ form.non_field_errors }}</div>
+                {% endif %}
+
+                <h2 class="h6 fw-bold text-primary mb-3">Academic Identification</h2>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">{{ form.student_id.label }} *</label>
+                        {{ form.student_id }}
+                        {% if form.student_id.errors %}<div class="text-danger small mt-1">{{ form.student_id.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">{{ form.roll_number.label }} *</label>
+                        {{ form.roll_number }}
+                        {% if form.roll_number.errors %}<div class="text-danger small mt-1">{{ form.roll_number.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">{{ form.status.label }} *</label>
+                        {{ form.status }}
+                        {% if form.status.errors %}<div class="text-danger small mt-1">{{ form.status.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">{{ form.department.label }} *</label>
+                        {{ form.department }}
+                        {% if form.department.errors %}<div class="text-danger small mt-1">{{ form.department.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">{{ form.semester.label }} *</label>
+                        {{ form.semester }}
+                        {% if form.semester.errors %}<div class="text-danger small mt-1">{{ form.semester.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">{{ form.admission_date.label }} *</label>
+                        {{ form.admission_date }}
+                        {% if form.admission_date.errors %}<div class="text-danger small mt-1">{{ form.admission_date.errors|join:", " }}</div>{% endif %}
+                    </div>
+                </div>
+
+                <h2 class="h6 fw-bold text-primary mb-3">Personal & Contact Details</h2>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">{{ form.first_name.label }} *</label>
+                        {{ form.first_name }}
+                        {% if form.first_name.errors %}<div class="text-danger small mt-1">{{ form.first_name.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">{{ form.last_name.label }} *</label>
+                        {{ form.last_name }}
+                        {% if form.last_name.errors %}<div class="text-danger small mt-1">{{ form.last_name.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">{{ form.gender.label }} *</label>
+                        {{ form.gender }}
+                        {% if form.gender.errors %}<div class="text-danger small mt-1">{{ form.gender.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">{{ form.email.label }} *</label>
+                        {{ form.email }}
+                        {% if form.email.errors %}<div class="text-danger small mt-1">{{ form.email.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">{{ form.phone.label }}</label>
+                        {{ form.phone }}
+                        {% if form.phone.errors %}<div class="text-danger small mt-1">{{ form.phone.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label small fw-medium">{{ form.date_of_birth.label }}</label>
+                        {{ form.date_of_birth }}
+                        {% if form.date_of_birth.errors %}<div class="text-danger small mt-1">{{ form.date_of_birth.errors|join:", " }}</div>{% endif %}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">{{ form.guardian_name.label }}</label>
+                        {{ form.guardian_name }}
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label small fw-medium">{{ form.guardian_phone.label }}</label>
+                        {{ form.guardian_phone }}
+                    </div>
+                    <div class="col-12">
+                        <label class="form-label small fw-medium">{{ form.address.label }}</label>
+                        {{ form.address }}
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-end gap-2 pt-3 border-top">
+                    <a href="{% if is_edit %}{% url 'student_detail' student.pk %}{% else %}{% url 'student_list' %}{% endif %}" class="btn btn-light border">Cancel</a>
+                    <button type="submit" class="btn btn-primary px-4">
+                        <i class="bi bi-check2-circle me-1"></i>
+                        {% if is_edit %}Save Changes{% else %}Register Student{% endif %}
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

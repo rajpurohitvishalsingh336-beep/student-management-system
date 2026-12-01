@@ -1,0 +1,218 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard | EduPulse SMS{% endblock %}
+{% block page_title %}Administration Dashboard{% endblock %}
+{% block page_subtitle %}
+<small class="text-muted">Live academic overview computed from recorded student, attendance, and exam records</small>
+{% endblock %}
+
+{% block content %}
+<!-- KPI Cards -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="sms-card sms-stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-medium mb-1">Total Students</div>
+                    <div class="sms-stat-value text-dark">{{ total_students }}</div>
+                    <div class="small text-muted mt-2">
+                        <span class="badge badge-soft-success">{{ active_students }} Active</span>
+                    </div>
+                </div>
+                <div class="sms-stat-icon bg-primary bg-opacity-10 text-primary">
+                    <i class="bi bi-people-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="sms-card sms-stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-medium mb-1">Male / Female Records</div>
+                    <div class="sms-stat-value text-dark">{{ male_students }} <span class="text-muted fs-5 fw-normal">/</span> {{ female_students }}</div>
+                    <div class="small text-muted mt-2">
+                        Recorded: {{ male_students }} Male, {{ female_students }} Female{% if other_students %}, {{ other_students }} Other{% endif %}
+                    </div>
+                </div>
+                <div class="sms-stat-icon bg-info bg-opacity-10 text-info">
+                    <i class="bi bi-gender-ambiguous"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="sms-card sms-stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-medium mb-1">Average Marks</div>
+                    <div class="sms-stat-value text-dark">{{ avg_marks|floatformat:1 }}%</div>
+                    <div class="small text-muted mt-2">
+                        Across {{ total_marks_count }} exam mark record{{ total_marks_count|pluralize }}
+                    </div>
+                </div>
+                <div class="sms-stat-icon bg-warning bg-opacity-10 text-warning">
+                    <i class="bi bi-award-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-sm-6 col-xl-3">
+        <div class="sms-card sms-stat-card">
+            <div class="d-flex justify-content-between align-items-start">
+                <div>
+                    <div class="text-muted small fw-medium mb-1">Attendance Percentage</div>
+                    <div class="sms-stat-value text-dark">{{ attendance_percentage|floatformat:1 }}%</div>
+                    <div class="small text-muted mt-2">
+                        {{ present_attendance }} Present / {{ total_attendance }} Recorded
+                    </div>
+                </div>
+                <div class="sms-stat-icon bg-success bg-opacity-10 text-success">
+                    <i class="bi bi-calendar-check-fill"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 1 -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-8">
+        <div class="sms-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Attendance Analytics (Recent Dates)</h2>
+                    <small class="text-muted">Daily Present, Late, and Absent breakdown</small>
+                </div>
+                <a href="{% url 'attendance_list' %}" class="btn btn-sm btn-outline-primary">Manage Attendance</a>
+            </div>
+            <div class="sms-chart-box">
+                <canvas id="dashboardAttendanceChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-4">
+        <div class="sms-card p-3 p-md-4 h-100">
+            <div class="mb-3">
+                <h2 class="h6 fw-bold mb-0">Gender Distribution</h2>
+                <small class="text-muted">Based strictly on recorded students</small>
+            </div>
+            <div class="sms-chart-box">
+                <canvas id="dashboardGenderChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Charts Row 2 -->
+<div class="row g-3 mb-4">
+    <div class="col-12 col-lg-7">
+        <div class="sms-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Department Enrollment & Avg Marks</h2>
+                    <small class="text-muted">Student count alongside average exam percentage</small>
+                </div>
+            </div>
+            <div class="sms-chart-box">
+                <canvas id="dashboardDepartmentChart"></canvas>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-12 col-lg-5">
+        <div class="sms-card p-3 p-md-4 h-100">
+            <div class="d-flex justify-content-between align-items-center mb-3">
+                <div>
+                    <h2 class="h6 fw-bold mb-0">Exam Grade Distribution</h2>
+                    <small class="text-muted">Automatic grades across recorded marks</small>
+                </div>
+                <a href="{% url 'marks_list' %}" class="btn btn-sm btn-outline-primary">View Marks</a>
+            </div>
+            <div class="sms-chart-box">
+                <canvas id="dashboardGradeChart"></canvas>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Recent Student Registrations -->
+<div class="sms-card">
+    <div class="p-3 p-md-4 border-bottom d-flex flex-wrap justify-content-between align-items-center gap-2">
+        <div>
+            <h2 class="h6 fw-bold mb-0">Recent Student Registrations</h2>
+            <small class="text-muted">Latest students enrolled in the college database</small>
+        </div>
+        <div class="d-flex gap-2">
+            <a href="{% url 'export_students_csv' %}" class="btn btn-sm btn-outline-secondary">
+                <i class="bi bi-download me-1"></i> Export CSV
+            </a>
+            <a href="{% url 'student_list' %}" class="btn btn-sm btn-primary">
+                View All Students
+            </a>
+        </div>
+    </div>
+    <div class="table-responsive">
+        <table class="table table-hover mb-0">
+            <thead>
+                <tr>
+                    <th>Student</th>
+                    <th>Student ID</th>
+                    <th>Roll No.</th>
+                    <th>Department</th>
+                    <th>Semester</th>
+                    <th>Gender</th>
+                    <th>Status</th>
+                    <th class="text-end">Action</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for s in recent_students %}
+                    <tr>
+                        <td>
+                            <div class="d-flex align-items-center gap-2">
+                                <div class="sms-avatar">{{ s.initials }}</div>
+                                <div>
+                                    <a href="{% url 'student_detail' s.pk %}" class="fw-semibold text-decoration-none text-dark">{{ s.full_name }}</a>
+                                    <div class="small text-muted">{{ s.email }}</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td class="tabular-nums fw-medium">{{ s.student_id }}</td>
+                        <td class="tabular-nums">{{ s.roll_number }}</td>
+                        <td>{{ s.department }}</td>
+                        <td>Sem {{ s.semester }}</td>
+                        <td>{{ s.gender }}</td>
+                        <td>
+                            {% if s.status == 'Active' %}
+                                <span class="badge badge-soft-success">{{ s.status }}</span>
+                            {% elif s.status == 'Graduated' %}
+                                <span class="badge badge-soft-primary">{{ s.status }}</span>
+                            {% else %}
+                                <span class="badge badge-soft-secondary">{{ s.status }}</span>
+                            {% endif %}
+                        </td>
+                        <td class="text-end">
+                            <a href="{% url 'student_detail' s.pk %}" class="btn btn-sm btn-light border">
+                                Profile
+                            </a>
+                        </td>
+                    </tr>
+                {% empty %}
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            No students registered yet. <a href="{% url 'student_create' %}">Register your first student</a>.
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+{{ chart_data|json_script:"dashboard-chart-data" }}
+{% endblock %}
